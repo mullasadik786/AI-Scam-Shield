@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences and privacy configuration without raw PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["English", "Hindi", "Telugu", "Tamil", "Kannada", "Malayalam", "Bengali", "Marathi"],
+          "maxLength": 32
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"],
+          "maxLength": 16
+        },
+        "saveHistoryConsent": {
+          "type": "boolean"
+        },
+        "redactSensitiveBeforeSave": {
+          "type": "boolean"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "admin"],
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "preferredLanguage", "theme", "saveHistoryConsent", "redactSensitiveBeforeSave", "role", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Isolated PII document for user email address.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "ScanRecord": {
+      "title": "ScanRecord",
+      "description": "Consented scan report owned by a single user.",
+      "type": "object",
+      "properties": {
+        "scanId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scanType": {
+          "type": "string",
+          "enum": ["MESSAGE", "URL", "EMAIL", "JOB_OFFER", "SOCIAL_ENGINEERING"],
+          "maxLength": 32
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "inputPreview": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "confidence": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"],
+          "maxLength": 16
+        },
+        "threatCategory": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "redFlags": {
+          "type": "array"
+        },
+        "potentialConsequences": {
+          "type": "array"
+        },
+        "recommendedActions": {
+          "type": "array"
+        },
+        "verificationRequired": {
+          "type": "boolean"
+        },
+        "uncertaintyNote": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "indiaContextFlags": {
+          "type": "array"
+        },
+        "urlInspectionSummary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "scanId",
+        "userId",
+        "scanType",
+        "language",
+        "inputPreview",
+        "riskScore",
+        "riskLevel",
+        "confidence",
+        "threatCategory",
+        "summary",
+        "redFlags",
+        "recommendedActions",
+        "verificationRequired",
+        "uncertaintyNote",
+        "createdAt"
+      ]
+    },
+    "ThreatTelemetry": {
+      "title": "ThreatTelemetry",
+      "description": "Privacy-safe anonymized scan metadata for admin analytics without user message contents.",
+      "type": "object",
+      "properties": {
+        "eventId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "scanType": {
+          "type": "string",
+          "enum": ["MESSAGE", "URL", "EMAIL", "JOB_OFFER", "SOCIAL_ENGINEERING"],
+          "maxLength": 32
+        },
+        "riskScore": {
+          "type": "number"
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+          "maxLength": 16
+        },
+        "threatCategory": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["eventId", "userId", "scanType", "riskScore", "riskLevel", "threatCategory", "language", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Privacy-preserving security audit log entry.",
+      "type": "object",
+      "properties": {
+        "logId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "resourceType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["logId", "userId", "action", "resourceType", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role assignment document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "grantedBy": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "grantedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile preferences and privacy settings (no PII email)."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner-only isolated PII document (email)."
+    },
+    "/scans/{scanId}": {
+      "schema": { "$ref": "#/entities/ScanRecord" },
+      "description": "Consented scan history documents owned by userId."
+    },
+    "/threat_telemetry/{eventId}": {
+      "schema": { "$ref": "#/entities/ThreatTelemetry" },
+      "description": "Anonymized aggregate threat telemetry without private message contents."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Privacy-preserving audit trail for user and admin actions."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin role grant records."
+    }
+  }
+}

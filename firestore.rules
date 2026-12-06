@@ -1,0 +1,266 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'shaikmullasadik01@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidLanguage(lang) {
+      return lang is string && lang in [
+        'English', 'Hindi', 'Telugu', 'Tamil', 'Kannada', 'Malayalam', 'Bengali', 'Marathi'
+      ];
+    }
+
+    function isValidScanType(t) {
+      return t is string && t in [
+        'MESSAGE', 'URL', 'EMAIL', 'JOB_OFFER', 'SOCIAL_ENGINEERING'
+      ];
+    }
+
+    function isValidRiskLevel(r) {
+      return r is string && r in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
+    }
+
+    function isValidConfidence(c) {
+      return c is string && c in ['LOW', 'MEDIUM', 'HIGH'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'preferredLanguage', 'theme',
+          'saveHistoryConsent', 'redactSensitiveBeforeSave', 'role',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'preferredLanguage', 'theme',
+          'saveHistoryConsent', 'redactSensitiveBeforeSave', 'role',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && isValidLanguage(data.preferredLanguage)
+        && data.theme is string && data.theme in ['light', 'dark']
+        && data.saveHistoryConsent is bool
+        && data.redactSensitiveBeforeSave is bool
+        && data.role is string && data.role in ['user', 'admin']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 400));
+    }
+
+    function isValidRedFlagList(arr) {
+      return arr is list && arr.size() <= 10 && (arr.size() == 0 || arr[0] is map);
+    }
+
+    function isValidScanRecord(data) {
+      return data.keys().hasAll([
+          'scanId', 'userId', 'scanType', 'language', 'inputPreview',
+          'riskScore', 'riskLevel', 'confidence', 'threatCategory', 'summary',
+          'redFlags', 'recommendedActions', 'verificationRequired',
+          'uncertaintyNote', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'scanId', 'userId', 'scanType', 'language', 'inputPreview',
+          'riskScore', 'riskLevel', 'confidence', 'threatCategory', 'summary',
+          'redFlags', 'potentialConsequences', 'recommendedActions',
+          'verificationRequired', 'uncertaintyNote', 'indiaContextFlags',
+          'urlInspectionSummary', 'createdAt'
+        ])
+        && isValidId(data.scanId)
+        && isValidId(data.userId)
+        && isValidScanType(data.scanType)
+        && isValidLanguage(data.language)
+        && data.inputPreview is string && data.inputPreview.size() <= 300
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && isValidRiskLevel(data.riskLevel)
+        && isValidConfidence(data.confidence)
+        && data.threatCategory is string && data.threatCategory.size() >= 1 && data.threatCategory.size() <= 64
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1000
+        && isValidRedFlagList(data.redFlags)
+        && (!('potentialConsequences' in data) || isValidStringList(data.potentialConsequences, 8))
+        && isValidStringList(data.recommendedActions, 8)
+        && data.verificationRequired is bool
+        && data.uncertaintyNote is string && data.uncertaintyNote.size() <= 500
+        && (!('indiaContextFlags' in data) || isValidStringList(data.indiaContextFlags, 8))
+        && (!('urlInspectionSummary' in data) || (data.urlInspectionSummary is string && data.urlInspectionSummary.size() <= 600))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidThreatTelemetry(data) {
+      return data.keys().hasAll([
+          'eventId', 'userId', 'scanType', 'riskScore', 'riskLevel',
+          'threatCategory', 'language', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'eventId', 'userId', 'scanType', 'riskScore', 'riskLevel',
+          'threatCategory', 'language', 'createdAt'
+        ])
+        && isValidId(data.eventId)
+        && isValidId(data.userId)
+        && isValidScanType(data.scanType)
+        && data.riskScore is number && data.riskScore >= 0 && data.riskScore <= 100
+        && isValidRiskLevel(data.riskLevel)
+        && data.threatCategory is string && data.threatCategory.size() >= 1 && data.threatCategory.size() <= 64
+        && isValidLanguage(data.language)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['logId', 'userId', 'action', 'resourceType', 'createdAt'])
+        && data.keys().hasOnly(['logId', 'userId', 'action', 'resourceType', 'createdAt'])
+        && isValidId(data.logId)
+        && isValidId(data.userId)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 64
+        && data.resourceType is string && data.resourceType.size() >= 1 && data.resourceType.size() <= 64
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.grantedBy is string && data.grantedBy.size() >= 1 && data.grantedBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /test/connection {
+      allow get: if true;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == userId
+        && (incoming().role == 'user' || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified() && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            isOwner(userId)
+            && incoming().role == existing().role
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'displayName', 'preferredLanguage', 'theme',
+              'saveHistoryConsent', 'redactSensitiveBeforeSave', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+        allow create: if isVerified() && isValidId(userId) && docId == 'info' && isOwner(userId)
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == userId
+          && incoming().updatedAt == request.time;
+        allow update: if isVerified() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin())
+          && isValidUserPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isVerified() && isValidId(userId) && docId == 'info' && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /scans/{scanId} {
+      allow get: if isSignedIn() && isValidId(scanId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(scanId)
+        && isValidScanRecord(incoming())
+        && incoming().scanId == scanId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(scanId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /threat_telemetry/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin();
+      allow create: if isVerified() && isValidId(eventId)
+        && isValidThreatTelemetry(incoming())
+        && incoming().eventId == eventId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isVerified() && isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().logId == logId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(logId);
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+  }
+}

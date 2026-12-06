@@ -1,0 +1,6 @@
+{
+  "name": "AI Scam Shield",
+  "description": "Think Before You Click. Stay Safe with AI. Intelligent digital protection platform that detects, explains, and helps prevent online scams.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
